@@ -103,7 +103,7 @@ contract.
 
 ## Check
 
-From the workspace root, with `pycps_sysml` and `pyssp_sysml_definitions`
+From the workspace root, with `pycps_sysml` and `pycps_sysml_definitions`
 installed:
 
 ```bash

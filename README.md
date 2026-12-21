@@ -12,7 +12,7 @@ It owns:
   explicit per-part overrides).
 
 It owns no concrete builder and no artifact format. `pycps_build` depends on
-`pycps_sysml` only; it does not import producers or `pyssp_sysml_definitions`.
+`pycps_sysml` only; it does not import producers or `pycps_sysml_definitions`.
 
 ## Distance from concrete builders
 

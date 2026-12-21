@@ -15,7 +15,7 @@ for pyssp SysML models. It owns:
 It owns no concrete builder, no artifact format, and no parser.
 `pycps_build` depends on `pycps_sysml` only. It must not import concrete
 builders or producers, and must not depend on `pyssp_sysml`,
-`pyfmi_sysml`, or `pyssp_sysml_definitions`.
+`pyfmi_sysml`, or `pycps_sysml_definitions`.
 
 ## Hard constraints
 
