@@ -165,4 +165,5 @@ def test_context_defaults() -> None:
         output_dir=Path("build"),
     )
     assert context.architecture_path is None
+    assert context.builder_options == {}
     assert context.receipts == {}

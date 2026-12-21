@@ -48,6 +48,11 @@ class BuildContext:
     selections: Mapping[str, str] = field(default_factory=dict)
     configuration: str | None = None
     producer_config: Mapping[str, str] = field(default_factory=dict)
+    # Per-part build-only settings, keyed by part name. Selection override
+    # stays in ``producer_config``; builders read their own keys here.
+    builder_options: Mapping[str, Mapping[str, object]] = field(
+        default_factory=dict
+    )
     receipts: Mapping[str, ArtifactReceipt] = field(default_factory=dict)
 
 

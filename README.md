@@ -62,6 +62,11 @@ in the group; `BuilderRegistry.select()` picks one per node using explicit
 producer config, then `handles`, then the default `ssp` id for composite nodes
 only.
 
+`producer_config` maps a part name to a builder id override.
+`builder_options` maps a part name to a builder-specific settings mapping, so a
+builder receives build-only values (for example a CSV path) without touching
+`FmuMetadata` or the SysML model.
+
 ## Related
 
 - Default builder `ssp` belongs to `pyssp_sysml` and wraps `generate_ssp`.

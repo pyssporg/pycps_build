@@ -29,7 +29,7 @@ from pycps_build.registry import (
 )
 from pycps_build.runner import ExecutionResult, execute_plan
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ArtifactReceipt",
