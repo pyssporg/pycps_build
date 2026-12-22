@@ -56,6 +56,9 @@ class BuildContext:
     # Outputs built so far, keyed by node key; callers may seed entries for
     # prebuilt artifacts.
     outputs: Mapping[str, ArtifactReceipt] = field(default_factory=dict)
+    # Optional orchestrator-owned destination published after execution. Builders
+    # can reject read-only inputs that overlap it before publication resets it.
+    publication_root: Path | None = None
 
 
 @dataclass(frozen=True)
