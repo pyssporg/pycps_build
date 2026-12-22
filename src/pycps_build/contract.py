@@ -53,7 +53,9 @@ class BuildContext:
     builder_options: Mapping[str, Mapping[str, object]] = field(
         default_factory=dict
     )
-    receipts: Mapping[str, ArtifactReceipt] = field(default_factory=dict)
+    # Outputs built so far, keyed by node key; callers may seed entries for
+    # prebuilt artifacts.
+    outputs: Mapping[str, ArtifactReceipt] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -71,9 +73,19 @@ class BuildNode:
 
 @runtime_checkable
 class Builder(Protocol):
-    """Contract implemented by every registered builder."""
+    """Contract implemented by every registered builder.
+
+    ``rank`` is the selection key: lower tuples win. Use
+    :func:`pycps_build.inheritance.inheritance_rank` for marker-based builders
+    so inheritance distance and declaration order are compared generically.
+    """
 
     id: str
+
+    def rank(
+        self, part: PartDefinition, architecture: Architecture
+    ) -> tuple[int, ...] | None:
+        """Return this builder's specificity for ``part``, or ``None``."""
 
     def handles(self, part: PartDefinition, architecture: Architecture) -> bool:
         """Return True when this builder claims ``part``."""

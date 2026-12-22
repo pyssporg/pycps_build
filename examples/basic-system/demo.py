@@ -1,4 +1,4 @@
-"""Register stub builders, plan the example, and execute stub builds."""
+"""Register stub builders, graph the example, and execute stub builds."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from pycps_build import (
     ArtifactReceipt,
     BuildContext,
     BuilderRegistry,
-    execute_plan,
-    plan_build,
+    execute_graph,
+    build_graph,
+    inheritance_rank,
 )
 from pycps_sysml import core_definitions, load
 from pycps_sysml.metadata.roles import is_analysis, is_ssp_model
@@ -18,23 +19,6 @@ from pycps_sysml.model import Architecture, PartDefinition
 HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model.sysml"
 
-
-def specializes(architecture: Architecture, part: PartDefinition, marker: str) -> bool:
-    stack = [part]
-    seen: set[str] = set()
-    while stack:
-        definition = stack.pop()
-        key = architecture.stored_key(definition)
-        if key in seen:
-            continue
-        seen.add(key)
-        for name in definition.specializes:
-            if name.split("::")[-1] == marker:
-                return True
-            parent = architecture.resolve_part(name)
-            if parent is not None:
-                stack.append(parent)
-    return False
 
 
 class StubBuilder:
@@ -53,12 +37,15 @@ class StubBuilder:
         self.kind = kind
         self.suffix = suffix
 
-    def handles(self, part: PartDefinition, architecture: Architecture) -> bool:
+    def rank(self, part: PartDefinition, architecture: Architecture):
         if self._predicate is not None:
-            return self._predicate(architecture, part)
-        return self._marker is not None and specializes(
-            architecture, part, self._marker
-        )
+            return (0,) if self._predicate(architecture, part) else None
+        if self._marker is None:
+            return None
+        return inheritance_rank(architecture, part, self._marker)
+
+    def handles(self, part: PartDefinition, architecture: Architecture) -> bool:
+        return self.rank(part, architecture) is not None
 
     def build(self, node, context: BuildContext) -> ArtifactReceipt:
         path = context.output_dir / f"{node.part_def.name}{self.suffix}"
@@ -69,10 +56,10 @@ class StubBuilder:
 
 def main() -> None:
     architecture = load(MODEL, core_definitions())
-    plan = plan_build(architecture, "ExampleAnalysis")
+    graph = build_graph(architecture, "ExampleAnalysis")
 
-    print("plan order:")
-    for node in plan.nodes:
+    print("graph order:")
+    for node in graph.nodes:
         dependencies = ", ".join(node.dependencies) or "-"
         print(
             f"  {node.key} [{node.scope.value}] dependencies={dependencies}"
@@ -86,16 +73,16 @@ def main() -> None:
 
     context = BuildContext(
         architecture=architecture,
-        composition=plan.composition,
+        composition=graph.composition,
         output_dir=Path("build"),
         architecture_path=MODEL,
         fmu_root=Path("build/fmus"),
     )
-    result = execute_plan(plan, registry, context)
+    result = execute_graph(graph, registry, context)
 
     print("builders:")
-    for key in plan.keys:
-        receipt = result.receipts[key]
+    for key in graph.keys:
+        receipt = result.outputs[key]
         print(
             f"  {key} -> {result.builders[key]} -> "
             f"{receipt.kind}: {receipt.path}"

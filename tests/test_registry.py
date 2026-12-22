@@ -17,6 +17,7 @@ from pycps_build import (
     BuildScope,
     DuplicateBuilderError,
     UnknownBuilderError,
+    inheritance_rank,
 )
 import pycps_build.registry as registry_module
 from pycps_build.registry import default_registry
@@ -28,8 +29,11 @@ class StubBuilder:
     claim: str = ""
     kind: str = "artifact"
 
+    def rank(self, part, architecture):
+        return (0,) if part.name == self.claim else None
+
     def handles(self, part, architecture) -> bool:
-        return part.name == self.claim
+        return self.rank(part, architecture) is not None
 
     def build(self, node, context) -> ArtifactReceipt:
         return ArtifactReceipt(
@@ -42,6 +46,10 @@ class StubBuilder:
 class NamedBuilder(StubBuilder):
     def __init__(self) -> None:
         super().__init__("from-class")
+
+
+def marker_rank(part, architecture, marker: str):
+    return inheritance_rank(architecture, part, marker)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -166,4 +174,42 @@ def test_context_defaults() -> None:
     )
     assert context.architecture_path is None
     assert context.builder_options == {}
-    assert context.receipts == {}
+    assert context.outputs == {}
+
+
+@dataclass
+class MarkerStub(StubBuilder):
+    marker: str = ""
+
+    def rank(self, part, architecture):
+        if not self.marker:
+            return None
+        return inheritance_rank(architecture, part, self.marker)
+
+    def handles(self, part, architecture) -> bool:
+        return self.rank(part, architecture) is not None
+
+
+RANK_MODEL = """package Ranking {
+  private import PysspCore::*;
+
+  part def ScoreComponent;
+  part def DirectLeaf :> ScoreComponent, FmuModel;
+  part def ReversedLeaf :> FmuModel, ScoreComponent;
+}
+"""
+
+
+def test_lowest_inheritance_rank_wins(tmp_path: Path) -> None:
+    model = tmp_path / "rank.sysml"
+    model.write_text(RANK_MODEL, encoding="utf-8")
+    architecture = load(model, core_definitions())
+    registry = BuilderRegistry()
+    registry.register(MarkerStub("specific", marker="ScoreComponent"))
+    registry.register(MarkerStub("fmu", marker="FmuModel"))
+
+    direct = node(architecture, "DirectLeaf", BuildScope.LEAF)
+    assert registry.select(direct, architecture).id == "specific"
+
+    reversed_leaf = node(architecture, "ReversedLeaf", BuildScope.LEAF)
+    assert registry.select(reversed_leaf, architecture).id == "fmu"

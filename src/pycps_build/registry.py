@@ -33,7 +33,7 @@ class UnknownBuilderError(BuilderError):
 
 
 class BuilderSelectionError(BuilderError):
-    """Selection found zero or several builders for a node."""
+    """Selection found no unique lowest-rank builder for a node."""
 
 
 class BuilderRegistry:
@@ -43,8 +43,8 @@ class BuilderRegistry:
     def register(self, builder: Builder) -> Builder:
         if not isinstance(builder, Builder):
             raise TypeError(
-                "builder must provide id, handles(part, architecture), "
-                "and build(node, context)"
+                "builder must provide id, rank, handles, and "
+                "build(node, context)"
             )
         if not builder.id:
             raise ValueError("builder id must not be empty")
@@ -93,26 +93,32 @@ class BuilderRegistry:
 
         Precedence:
         1. explicit ``producer_config`` keyed by part name;
-        2. exactly one registered builder whose ``handles`` is True;
+        2. the unique lowest ``rank`` among registered builders;
         3. default builder id for composite nodes only;
         4. otherwise error; never guess among candidates.
+
+        Equal ranks are ambiguous and raise :class:`BuilderSelectionError`.
         """
         override = (producer_config or {}).get(node.part_def.name)
         if override is not None:
             return self.get(override)
 
-        matches = [
-            builder
-            for builder in self._builders.values()
-            if builder.handles(node.part_def, architecture)
-        ]
-        if len(matches) == 1:
-            return matches[0]
-        if len(matches) > 1:
-            names = sorted(builder.id for builder in matches)
+        ranked = []
+        for builder in self._builders.values():
+            rank = builder.rank(node.part_def, architecture)
+            if rank is None:
+                continue
+            _validate_rank(builder.id, rank, node.part_def.name)
+            ranked.append((rank, builder))
+        if ranked:
+            best = min(rank for rank, _ in ranked)
+            winners = [builder for rank, builder in ranked if rank == best]
+            if len(winners) == 1:
+                return winners[0]
+            names = sorted(builder.id for builder in winners)
             raise BuilderSelectionError(
-                f"multiple builders claim {node.part_def.name}: {names}; "
-                "set producer_config[part_name] to choose one"
+                f"multiple builders claim {node.part_def.name} at rank "
+                f"{best}: {names}; set producer_config[part_name] to choose one"
             )
 
         if (
@@ -139,3 +145,15 @@ def default_registry(
     if discover:
         registry.discover(group)
     return registry
+
+
+def _validate_rank(builder_id: str, rank: tuple[int, ...], part_name: str) -> None:
+    if (
+        not isinstance(rank, tuple)
+        or not rank
+        or any(not isinstance(item, int) for item in rank)
+    ):
+        raise TypeError(
+            f"builder {builder_id!r} returned invalid rank {rank!r} for "
+            f"{part_name!r}; expected a non-empty tuple of ints"
+        )

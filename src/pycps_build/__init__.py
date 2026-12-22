@@ -1,4 +1,4 @@
-"""Builder contract, registry, build-graph planner, and plan runner."""
+"""Builder contract, registry, and build graph."""
 
 from __future__ import annotations
 
@@ -11,13 +11,14 @@ from pycps_build.contract import (
     BuildNode,
     BuildScope,
 )
-from pycps_build.planner import (
+from pycps_build.inheritance import inheritance_rank
+from pycps_build.graph import (
     BuildCycleError,
-    BuildPlan,
-    PlanError,
+    BuildGraph,
+    GraphError,
     UnknownCompositionError,
     UnresolvedPartError,
-    plan_build,
+    build_graph,
 )
 from pycps_build.registry import (
     BuilderError,
@@ -27,7 +28,7 @@ from pycps_build.registry import (
     UnknownBuilderError,
     default_registry,
 )
-from pycps_build.runner import ExecutionResult, execute_plan
+from pycps_build.runner import ExecutionResult, execute_graph
 
 __version__ = "0.2.0"
 
@@ -35,8 +36,8 @@ __all__ = [
     "ArtifactReceipt",
     "BuildContext",
     "BuildCycleError",
+    "BuildGraph",
     "BuildNode",
-    "BuildPlan",
     "BuildScope",
     "Builder",
     "BuilderError",
@@ -46,12 +47,13 @@ __all__ = [
     "DuplicateBuilderError",
     "ENTRY_POINT_GROUP",
     "ExecutionResult",
-    "PlanError",
+    "GraphError",
     "UnknownBuilderError",
     "UnknownCompositionError",
     "UnresolvedPartError",
     "__version__",
+    "build_graph",
     "default_registry",
-    "execute_plan",
-    "plan_build",
+    "execute_graph",
+    "inheritance_rank",
 ]

@@ -1,4 +1,4 @@
-"""Build-graph planner.
+"""Build-graph construction and ordering.
 
 Nodes are buildable part definitions reachable from a composition root. Edges
 are composition (children before parent) and inheritance (supertype before
@@ -27,24 +27,24 @@ _MARKER_NAMES = frozenset(
 )
 
 
-class PlanError(RuntimeError):
-    """Base error for build-graph planning."""
+class GraphError(RuntimeError):
+    """Base error for build-graph construction."""
 
 
-class UnknownCompositionError(PlanError):
+class UnknownCompositionError(GraphError):
     """The requested composition root is not a part definition."""
 
 
-class UnresolvedPartError(PlanError):
+class UnresolvedPartError(GraphError):
     """A part usage does not resolve to a definition."""
 
 
-class BuildCycleError(PlanError):
+class BuildCycleError(GraphError):
     """Composition and inheritance edges contain a cycle."""
 
 
 @dataclass(frozen=True)
-class BuildPlan:
+class BuildGraph:
     composition: str
     nodes: tuple[BuildNode, ...]
 
@@ -60,6 +60,10 @@ class BuildPlan:
 
 
 def _scope(architecture: Architecture, part_def: PartDefinition) -> BuildScope | None:
+    """Return the build scope for a definition, or None for structural parts."""
+    key = architecture.stored_key(part_def)
+    if key in architecture.included_definitions:
+        return None
     if part_def.name in _MARKER_NAMES:
         return None
     if is_analysis(architecture, part_def):
@@ -84,11 +88,11 @@ def _resolve_root(
         ) from None
 
 
-def plan_build(
+def build_graph(
     architecture: Architecture,
     composition: str | PartDefinition,
-) -> BuildPlan:
-    """Collect build nodes reachable from ``composition`` and order them."""
+) -> BuildGraph:
+    """Collect build nodes reachable from ``composition`` in build order."""
     root = _resolve_root(architecture, composition)
 
     definitions: dict[str, PartDefinition] = {}
@@ -157,7 +161,7 @@ def plan_build(
         )
         for key in ordered
     )
-    return BuildPlan(composition=root.name, nodes=nodes)
+    return BuildGraph(composition=root.name, nodes=nodes)
 
 
 def _topological_order(

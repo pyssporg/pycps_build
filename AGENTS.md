@@ -2,12 +2,12 @@
 
 ## What this repository is
 
-`pycps_build` is the thin builder contract, registry, and build-graph planner
+`pycps_build` is the thin builder contract, registry, and build graph
 for pyssp SysML models. It owns:
 
 - the `Builder` protocol, `BuildContext`, `ArtifactReceipt`, and `BuildNode`
   types;
-- the build-graph planner: composition edges plus inheritance edges, leaves
+- the build graph: composition edges plus inheritance edges, leaves
   first, deterministic topological order;
 - builder discovery and selection through the `pyssp.builders` entry-point
   group.
@@ -40,7 +40,7 @@ builders or producers, and must not depend on `pyssp_sysml`,
 ## Conventions
 
 - `README.md` is the landing page.
-- `examples/basic-system/` is the living example for the contract and planner
+- `examples/basic-system/` is the living example for the contract and graph builder
   order.
 - Version lives in `src/pycps_build/__init__.py` only; `pyproject.toml` is
   dynamic.

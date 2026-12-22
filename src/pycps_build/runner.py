@@ -1,4 +1,4 @@
-"""Execute a build plan in order against a builder registry."""
+"""Run a build graph against a builder registry, in build order."""
 
 from __future__ import annotations
 
@@ -8,26 +8,27 @@ from typing import Mapping
 from pycps_build.contract import (
     ArtifactReceipt,
     BuildContext,
-    BuildNode,
 )
-from pycps_build.planner import BuildPlan
+from pycps_build.graph import BuildGraph
 from pycps_build.registry import BuilderRegistry
 
 
 @dataclass(frozen=True)
 class ExecutionResult:
-    receipts: Mapping[str, ArtifactReceipt]
+    outputs: Mapping[str, ArtifactReceipt]
     builders: Mapping[str, str]
 
 
-def execute_plan(
-    plan: BuildPlan,
+def execute_graph(
+    graph: BuildGraph,
     registry: BuilderRegistry,
     context: BuildContext,
 ) -> ExecutionResult:
-    receipts: dict[str, ArtifactReceipt] = dict(context.receipts)
+    outputs: dict[str, ArtifactReceipt] = dict(context.outputs)
     chosen: dict[str, str] = {}
-    for node in order_ready(plan):
+    for node in graph.nodes:
+        if node.key in outputs:
+            continue
         builder = registry.select(
             node,
             context.architecture,
@@ -36,24 +37,19 @@ def execute_plan(
         missing = [
             key
             for key in node.dependencies
-            if key not in receipts
+            if key not in outputs
         ]
         if missing:
             raise RuntimeError(
                 f"{node.key}: dependencies not built: {missing}"
             )
-        node_context = replace(context, receipts=dict(receipts))
-        receipt = builder.build(node, node_context)
-        if not isinstance(receipt, ArtifactReceipt):
+        node_context = replace(context, outputs=dict(outputs))
+        output = builder.build(node, node_context)
+        if not isinstance(output, ArtifactReceipt):
             raise TypeError(
-                f"{builder.id} returned {type(receipt).__name__}, "
+                f"{builder.id} returned {type(output).__name__}, "
                 "expected ArtifactReceipt"
             )
-        receipts[node.key] = receipt
+        outputs[node.key] = output
         chosen[node.key] = builder.id
-    return ExecutionResult(receipts=receipts, builders=chosen)
-
-
-def order_ready(plan: BuildPlan) -> tuple[BuildNode, ...]:
-    """Return plan nodes; the planner already orders dependencies first."""
-    return plan.nodes
+    return ExecutionResult(outputs=outputs, builders=chosen)

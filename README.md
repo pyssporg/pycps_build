@@ -6,9 +6,9 @@ Draft. Finish first.
 It owns:
 
 - the `Builder` protocol, `BuildContext`, and `ArtifactReceipt` types;
-- the build-graph planner: composition edges plus inheritance edges, leaves
+- the build graph: composition edges plus inheritance edges, leaves
   first, deterministic topological order;
-- builder discovery and selection (entry points, capability predicates,
+- builder discovery and selection (entry points, inheritance-based rank,
   explicit per-part overrides).
 
 It owns no concrete builder and no artifact format. `pycps_build` depends on
@@ -38,11 +38,13 @@ optional, on a producer or assembler package.
 
 - `src/pycps_build/contract.py` - `Builder` protocol, `BuildNode`,
   `BuildContext`, `ArtifactReceipt`, `BuildScope`, entry-point group constant.
+- `src/pycps_build/inheritance.py` - inheritance-distance rank for
+  marker-based builders.
 - `src/pycps_build/registry.py` - registration, entry-point discovery, and
   per-node selection precedence.
-- `src/pycps_build/planner.py` - composition and inheritance graph, deterministic
-  topological order.
-- `src/pycps_build/runner.py` - execute a plan in order, passing receipts to
+- `src/pycps_build/graph.py` - composition and inheritance graph, deterministic
+  topological order; included vocabulary definitions are not build nodes.
+- `src/pycps_build/runner.py` - execute a graph in order, passing outputs to
   dependent builders.
 - `examples/basic-system/` - SysML example, responsibility map, and stub
   builders (`demo.py`) showing registration and execution.
@@ -59,8 +61,15 @@ ssp = "pyssp_sysml.builder:SspBuilder"
 The entry point may resolve to a ready builder object or to a class with a
 zero-argument constructor. `BuilderRegistry.discover()` loads every entry point
 in the group; `BuilderRegistry.select()` picks one per node using explicit
-producer config, then `handles`, then the default `ssp` id for composite nodes
-only.
+producer config, then the lowest `rank` among claimants, then the default
+`ssp` id for composite nodes only. Equal lowest ranks are an error; the
+registry never guesses.
+
+A builder implements `rank(part, architecture) -> tuple[int, ...] | None`.
+Lower ranks are more specific. Marker-based builders normally return
+`inheritance_rank(architecture, part, marker)`: the first element is the
+distance to the marker and the remaining elements preserve specializes-list
+order. Specific declarations therefore beat generic bases such as `FmuModel`.
 
 `producer_config` maps a part name to a builder id override.
 `builder_options` maps a part name to a builder-specific settings mapping, so a
