@@ -19,6 +19,16 @@ It owns no concrete builder and no artifact format. `pycps_build` depends on
 `pycps_build` imports no concrete builder and declares no dependency, hard or
 optional, on a producer or assembler package.
 
+`Builder`, `BuildContext`, and `ArtifactReceipt` are contracts for registered
+graph adapters and orchestration, not standalone artifact construction. Prefer
+generators and standalone builders that accept explicit domain inputs and return
+native results such as `Path` or `list[Path]` without importing `pycps_build`; a
+local registered adapter translates context and native results into
+`ArtifactReceipt`. A registered `Builder.build` must still return
+`ArtifactReceipt`, never a bare
+`Path`. This preferred separation is not a claim about every current
+implementation.
+
 - Discovery is the integration point. An installed builder package advertises
   its `pyssp.builders` entry point; the registry loads it without core naming
   the package. Standard and custom builders differ only by what is installed.
@@ -78,7 +88,9 @@ builder receives build-only values (for example a CSV path) without touching
 
 ## Related
 
-- Default builder `ssp` belongs to `pyssp_sysml` and wraps `generate_ssp`.
+- Default builder `ssp` belongs to `pyssp_sysml` and wraps `generate_ssp`;
+  `pyssp_sysml.builder:SspBuilder` remains the current graph adapter until its
+  candidate adapter is implemented.
 - `pyfmi_sysml` is the bridge from SysML to SysML-agnostic FMI generators; it
   hosts no registry.
 - Each producer builder registers itself through the entry-point group defined

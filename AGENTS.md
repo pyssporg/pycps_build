@@ -19,9 +19,17 @@ builders or producers, and must not depend on `pyssp_sysml`,
 
 ## Hard constraints
 
-- **Complete distance from concrete builders.** Concrete builders implement the
-  protocol and register themselves; standard and custom differ only by what is
-  installed. `ssp` is a reserved default id, not a builtin object.
+- **Complete distance from concrete builders.** Registered graph adapters
+  implement the protocol and register themselves; standard and custom differ
+  only by what is installed. `ssp` is a reserved default id, not a builtin
+  object.
+- **Standalone construction is not graph adaptation.** Prefer artifact generators
+  and standalone builders that accept explicit domain inputs and return native
+  results such as `Path` or `list[Path]`, without importing `pycps_build`. A local
+  registered adapter translates `BuildContext` and native results into
+  `ArtifactReceipt`; registered `Builder.build` still must return
+  `ArtifactReceipt`, not a bare `Path`. Do not assume existing implementations
+  already follow this separation.
 - **No registry elsewhere.** `pyssp_sysml` and `pyfmi_sysml` never gain a
   registry or builder discovery; they only expose builder implementations or
   bridge helpers.

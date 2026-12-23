@@ -12,7 +12,7 @@ twice conceptually (base and subtype).
 | Model package (`BuildExample`) | Declares the composition (`ExampleSystem`), the producer markers (`ModelicaComponent`, `TableComponent`), the leaf definitions, and per-leaf `fmu_meta`. |
 | `pycps_sysml` | Parses the model, resolves inheritance (`effective_members`), exposes markers and metadata. Knows nothing about builders. |
 | `pycps_build` | Builds the node graph, orders it, selects a builder per node, passes context, collects outputs. |
-| Builder packages (custom) | Implement `Builder.rank` for one producer marker (usually through `inheritance_rank`) and `Builder.build` to emit one artifact. Register via entry point. |
+| Builder packages (custom) | Implement `Builder.handles` for one producer marker and `Builder.build` to emit one artifact. Register via entry point. |
 | `pyfmi_sysml` | Bridge only: turns a SysML part into `ModelSpec` / `Reduction` for SysML-agnostic generators. No registry. |
 | `pyssp_sysml` | Ships the single default builder `ssp`, wrapping `generate_ssp`. Assembler stays builder-blind. |
 
